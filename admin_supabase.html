@@ -116,11 +116,28 @@ async function showAdmin(){
  loadQuestions();
  loadExams();
 }
+
 async function boot(){
- const {data}=await supabaseClient.auth.getSession(); user=data.session?.user||null;
- if(!user){showLogin();return;}
- const {data:p,error}=await supabaseClient.from('profiles').select('role,email').eq('id',user.id).single();
- if(error||p?.role!=='admin'){await supabaseClient.auth.signOut();showLogin('관리자 권한이 없는 계정입니다. 먼저 관리자 권한을 설정하세요.');return;}
+ const {data}=await supabaseClient.auth.getSession();
+ user=data.session?.user||null;
+
+ if(!user){
+  showLogin();
+  return;
+ }
+
+ const {data:p,error}=await supabaseClient
+  .from('profiles')
+  .select('role,email')
+  .eq('id',user.id)
+  .single();
+
+ if(error||p?.role!=='admin'){
+  await supabaseClient.auth.signOut();
+  showLogin('관리자 권한이 없는 계정입니다.');
+  return;
+ }
+
  showAdmin();
 }
 
@@ -169,7 +186,11 @@ $('loginBtn').onclick=async()=>{
  showAdmin();
 };
 
-$('logoutBtn').onclick=async()=>{await supabaseClient.auth.signOut();location.reload()};
+$('logoutBtn').onclick=async()=>{
+ await supabaseClient.auth.signOut();
+ location.reload();
+};
+
 $('examType').onchange=()=>{loadSubjects();loadQuestions()};
 function loadSubjects(){const c=configs[$('examType').value];$('subject').innerHTML=c.subjects.map((s,i)=>`<option value="${i+1}">${esc(s)}</option>`).join('');}
 $('saveQuestion').onclick=async()=>{

@@ -7,6 +7,33 @@
 <link rel="stylesheet" href="styles.css">
 <style>
 body{background:#f8fafc}.hidden{display:none!important}.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}.topbar button{width:auto}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.small{font-size:.9rem;color:#64748b}.success{color:#047857}.danger-text{color:#b91c1c}.question-row{border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:10px 0;background:#fff}.question-row .actions{display:flex;gap:8px;margin-top:10px}.question-row button{width:auto;margin:0;padding:8px 12px}.exam-row{border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:10px 0;background:#fff}.exam-row .actions{display:flex;gap:8px;margin-top:10px}.exam-row button{width:auto;margin:0;padding:8px 12px}.option-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.option-line{display:flex;gap:8px;align-items:center}.option-line input[type=text]{margin:0}.badge{display:inline-block;padding:3px 8px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:.8rem}.danger{background:#ef4444!important}.secondary{background:#64748b!important}@media(max-width:700px){.grid2,.option-grid{grid-template-columns:1fr}}
+
+.subject-folder {
+  background: #e2e8f0;
+  padding: 12px 20px;
+  border-radius: 8px;
+  margin-top: 10px;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  user-select: none;
+}
+
+.subject-folder:hover {
+  background: #cbd5e1;
+}
+
+.folder-content {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  padding: 15px;
+  margin-bottom: 15px;
+}
+
 </style>
 </head>
 <body>

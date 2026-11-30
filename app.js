@@ -5,8 +5,21 @@ function show(id){["loginView","homeView","examView","resultView"].forEach(x=>$(
 function msg(id,t){$(id).textContent=t}
 
 async function boot(){
- const {data}=await supabaseClient.auth.getSession(); user=data.session?.user||null;
- if(user){show("homeView");$("watermark").textContent=user.email}else show("loginView");
+ const {data}=await supabaseClient.auth.getSession();
+ user=data.session?.user||null;
+
+ if(user){
+  const {data:profile}=await supabaseClient
+   .from("profiles")
+   .select("username")
+   .eq("id",user.id)
+   .single();
+
+  show("homeView");
+  $("watermark").textContent=profile?.username || "로그인 사용자";
+ }else{
+  show("loginView");
+ }
 }
 $("loginBtn").onclick=async()=>{
  const username=$("username").value.trim();

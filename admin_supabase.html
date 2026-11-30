@@ -64,19 +64,53 @@ body{background:#f8fafc}.hidden{display:none!important}.topbar{display:flex;just
 <p class="small">현재 선택한 종류의 문제만 관리자 화면에 표시됩니다.</p>
 </div>
 
+
 <div class="card">
 <h2>② 문제 등록</h2>
+
 <div class="grid2">
-<div><label>과목</label><select id="subject"></select></div>
-<div><label>문제</label><textarea id="question" rows="3" placeholder="문제 내용을 입력하세요"></textarea></div>
+  <div>
+    <label>과목</label>
+    <select id="subject"></select>
+  </div>
+
+  <div>
+    <label>문제</label>
+    <textarea id="question" rows="3" placeholder="문제 내용을 입력하세요"></textarea>
+  </div>
 </div>
+
+<div>
+  <label>문제 그림 (선택 사항)</label>
+  <input id="questionImage" type="file" accept="image/*">
+  <img id="questionImagePreview" style="display:none;max-width:100%;max-height:300px;margin-top:10px;border-radius:8px;">
+</div>
+
 <h3>보기 4개</h3>
 <div class="option-grid">
-<div class="option-line"><input type="radio" name="correct" value="0" checked><input id="opt0" type="text" placeholder="1번 보기"></div>
-<div class="option-line"><input type="radio" name="correct" value="1"><input id="opt1" type="text" placeholder="2번 보기"></div>
-<div class="option-line"><input type="radio" name="correct" value="2"><input id="opt2" type="text" placeholder="3번 보기"></div>
-<div class="option-line"><input type="radio" name="correct" value="3"><input id="opt3" type="text" placeholder="4번 보기"></div>
+  <div class="option-line">
+    <input type="radio" name="correct" value="0" checked>
+    <input id="opt0" type="text" placeholder="1번 보기">
+  </div>
+  <div class="option-line">
+    <input type="radio" name="correct" value="1">
+    <input id="opt1" type="text" placeholder="2번 보기">
+  </div>
+  <div class="option-line">
+    <input type="radio" name="correct" value="2">
+    <input id="opt2" type="text" placeholder="3번 보기">
+  </div>
+  <div class="option-line">
+    <input type="radio" name="correct" value="3">
+    <input id="opt3" type="text" placeholder="4번 보기">
+  </div>
 </div>
+
+<div>
+  <label>풀이 및 설명</label>
+  <textarea id="explanation" rows="5" placeholder="정답인 이유와 풀이 과정을 입력하세요"></textarea>
+</div>
+
 <button id="saveQuestion">문제 저장</button>
 <p id="questionMsg" class="small"></p>
 </div>

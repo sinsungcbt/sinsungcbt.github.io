@@ -16,7 +16,7 @@ body{background:#f8fafc}
 .success{color:#047857}
 .danger-text{color:#b91c1c}
 .question-row{border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:10px 0;background:#fff}
-.question-row .actions{display:flex;gap:8px;margin-top:10px}
+.question-row .actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .question-row button{width:auto;margin:0;padding:8px 12px}
 .exam-row{border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:10px 0;background:#fff}
 .exam-row .actions{display:flex;gap:8px;margin-top:10px}
@@ -27,6 +27,16 @@ body{background:#f8fafc}
 .badge{display:inline-block;padding:3px 8px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:.8rem}
 .danger{background:#ef4444!important}
 .secondary{background:#64748b!important}
+.editing-notice{
+ background:#eff6ff;
+ border:1px solid #93c5fd;
+ color:#1e40af;
+ border-radius:8px;
+ padding:12px;
+ margin-bottom:15px;
+}
+.editing-actions{display:flex;gap:8px;flex-wrap:wrap}
+.editing-actions button{width:auto}
 @media(max-width:700px){
  .grid2,.option-grid{grid-template-columns:1fr}
 }
@@ -90,8 +100,15 @@ body{background:#f8fafc}
   <p class="small">현재 선택한 종류의 문제만 관리자 화면에 표시됩니다.</p>
  </div>
 
- <div class="card">
-  <h2>② 문제 등록</h2>
+ <div class="card" id="questionFormCard">
+  <h2>② 문제 등록 및 수정</h2>
+
+  <div id="editingNotice" class="editing-notice hidden">
+   <strong>문제 수정 모드</strong>
+   <p class="small" style="color:#1e40af;margin:5px 0 0;">
+    기존 문제를 수정하고 있습니다. 내용을 변경한 뒤 수정 완료를 눌러주세요.
+   </p>
+  </div>
 
   <div class="grid2">
    <div>
@@ -107,6 +124,7 @@ body{background:#f8fafc}
   <div>
    <label>문제 그림 (선택 사항)</label>
    <input id="questionImage" type="file" accept="image/*">
+   <p id="imageHelp" class="small">새 이미지를 선택하면 기존 이미지 대신 새 이미지로 변경됩니다.</p>
    <img id="questionImagePreview" style="display:none;max-width:100%;max-height:300px;margin-top:10px;border-radius:8px;">
   </div>
 
@@ -135,7 +153,10 @@ body{background:#f8fafc}
    <textarea id="explanation" rows="5" placeholder="정답인 이유와 풀이 과정을 입력하세요"></textarea>
   </div>
 
-  <button id="saveQuestion">문제 저장</button>
+  <div class="editing-actions">
+   <button id="saveQuestion">문제 저장</button>
+   <button id="cancelEdit" class="secondary hidden">수정 취소</button>
+  </div>
   <p id="questionMsg" class="small"></p>
  </div>
 
@@ -245,6 +266,8 @@ const configs={
 
 let user=null;
 let currentQuestions=[];
+let editingQuestionId=null;
+let editingImageUrl=null;
 
 function esc(s){
  return String(s??'').replace(/[&<>"']/g,m=>({
@@ -370,22 +393,22 @@ $('questionImage').onchange=()=>{
  const preview=$('questionImagePreview');
 
  if(!file){
-  preview.style.display='none';
-  preview.src='';
+  if(!editingImageUrl){
+   preview.style.display='none';
+   preview.src='';
+  }
   return;
  }
 
  if(!file.type.startsWith('image/')){
   alert('이미지 파일만 선택할 수 있습니다.');
   $('questionImage').value='';
-  preview.style.display='none';
   return;
  }
 
  if(file.size>5*1024*1024){
   alert('이미지는 5MB 이하만 업로드할 수 있습니다.');
   $('questionImage').value='';
-  preview.style.display='none';
   return;
  }
 
@@ -393,10 +416,105 @@ $('questionImage').onchange=()=>{
  preview.style.display='block';
 };
 
+function resetQuestionForm(){
+ editingQuestionId=null;
+ editingImageUrl=null;
+
+ $('question').value='';
+ $('explanation').value='';
+ [0,1,2,3].forEach(i=>$('opt'+i).value='');
+
+ document.querySelector('input[name="correct"][value="0"]').checked=true;
+
+ $('questionImage').value='';
+ $('questionImagePreview').src='';
+ $('questionImagePreview').style.display='none';
+
+ $('examType').disabled=false;
+ $('saveQuestion').textContent='문제 저장';
+ $('cancelEdit').classList.add('hidden');
+ $('editingNotice').classList.add('hidden');
+
+ $('questionMsg').textContent='';
+ $('questionMsg').className='small';
+ $('imageHelp').textContent='새 이미지를 선택하면 기존 이미지 대신 새 이미지로 변경됩니다.';
+}
+
+window.editQuestion=id=>{
+ const x=currentQuestions.find(item=>String(item.id)===String(id));
+
+ if(!x){
+  alert('수정할 문제를 찾을 수 없습니다. 문제 목록을 새로고침한 뒤 다시 시도하세요.');
+  return;
+ }
+
+ editingQuestionId=x.id;
+ editingImageUrl=x.image_url||null;
+
+ $('examType').value=$('examType').value;
+ $('examType').disabled=true;
+
+ loadSubjects();
+
+ $('subject').value=String(x.subject);
+ $('question').value=x.question||'';
+ $('explanation').value=x.explanation||'';
+
+ [0,1,2,3].forEach(i=>{
+  $('opt'+i).value=x.options?.[i]||'';
+ });
+
+ const correctIndex=Number(x.correct_index);
+ const correctRadio=document.querySelector(
+  `input[name="correct"][value="${correctIndex}"]`
+ );
+
+ if(correctRadio)correctRadio.checked=true;
+
+ $('questionImage').value='';
+ $('questionImagePreview').src='';
+ $('questionImagePreview').style.display='none';
+
+ if(x.image_url){
+  if(x.signedImageUrl){
+   $('questionImagePreview').src=x.signedImageUrl;
+   $('questionImagePreview').style.display='block';
+   $('imageHelp').textContent='현재 등록된 이미지입니다. 새 이미지를 선택하지 않으면 그대로 유지됩니다.';
+  }else{
+   $('imageHelp').textContent='기존 이미지 주소는 유지됩니다. 새 이미지를 선택하면 교체할 수 있습니다.';
+  }
+ }else{
+  $('imageHelp').textContent='등록된 이미지가 없습니다. 필요하면 새 이미지를 선택하세요.';
+ }
+
+ $('saveQuestion').textContent='문제 수정 완료';
+ $('cancelEdit').classList.remove('hidden');
+ $('editingNotice').classList.remove('hidden');
+
+ $('questionMsg').textContent='수정할 내용을 입력하세요.';
+ $('questionMsg').className='small';
+
+ $('questionFormCard').scrollIntoView({
+  behavior:'smooth',
+  block:'start'
+ });
+
+ $('question').focus();
+};
+
+$('cancelEdit').onclick=()=>{
+ resetQuestionForm();
+ $('questionFormCard').scrollIntoView({
+  behavior:'smooth',
+  block:'start'
+ });
+};
+
 $('saveQuestion').onclick=async()=>{
  const question=$('question').value.trim();
  const options=[0,1,2,3].map(i=>$('opt'+i).value.trim());
- const correct=Number(document.querySelector('input[name="correct"]:checked').value);
+ const selectedCorrect=document.querySelector('input[name="correct"]:checked');
+ const correct=selectedCorrect?Number(selectedCorrect.value):0;
  const exam_type=$('examType').value;
  const subject=Number($('subject').value);
  const explanation=$('explanation').value.trim();
@@ -413,9 +531,11 @@ $('saveQuestion').onclick=async()=>{
  }
 
  $('saveQuestion').disabled=true;
- $('questionMsg').textContent='문제를 저장하고 있습니다...';
+ $('questionMsg').textContent=editingQuestionId
+  ?'문제를 수정하고 있습니다...'
+  :'문제를 저장하고 있습니다...';
 
- let image_url=null;
+ let image_url=editingQuestionId?editingImageUrl:null;
 
  if(file){
   const extensions={
@@ -452,37 +572,57 @@ $('saveQuestion').onclick=async()=>{
   image_url=imagePath;
  }
 
- const {error}=await supabaseClient
-  .from('questions')
-  .insert({
-   exam_type,
-   subject,
-   question,
-   options,
-   correct_index:correct,
-   explanation,
-   image_url,
-   created_by:user.id
-  });
+ const questionData={
+  exam_type,
+  subject,
+  question,
+  options,
+  correct_index:correct,
+  explanation,
+  image_url
+ };
+
+ let error=null;
+
+ if(editingQuestionId){
+  const result=await supabaseClient
+   .from('questions')
+   .update(questionData)
+   .eq('id',editingQuestionId);
+
+  error=result.error;
+ }else{
+  const result=await supabaseClient
+   .from('questions')
+   .insert({
+    ...questionData,
+    created_by:user.id
+   });
+
+  error=result.error;
+ }
 
  if(error){
-  $('questionMsg').textContent='문제 저장 실패: '+error.message;
+  $('questionMsg').textContent=
+   (editingQuestionId?'문제 수정 실패: ':'문제 저장 실패: ')+error.message;
   $('saveQuestion').disabled=false;
   return;
  }
 
- $('questionMsg').textContent='문제와 풀이가 저장되었습니다.';
+ const wasEditing=!!editingQuestionId;
+
+ $('questionMsg').textContent=wasEditing
+  ?'문제가 성공적으로 수정되었습니다.'
+  :'문제와 풀이가 저장되었습니다.';
+
  $('questionMsg').className='small success';
 
- $('question').value='';
- $('explanation').value='';
- [0,1,2,3].forEach(i=>$('opt'+i).value='');
+ resetQuestionForm();
+ $('questionMsg').textContent=wasEditing
+  ?'문제가 성공적으로 수정되었습니다.'
+  :'문제와 풀이가 저장되었습니다.';
+ $('questionMsg').className='small success';
 
- $('questionImage').value='';
- $('questionImagePreview').src='';
- $('questionImagePreview').style.display='none';
-
- $('opt0').focus();
  $('saveQuestion').disabled=false;
 
  await loadQuestions();
@@ -562,6 +702,10 @@ function renderQuestionFolders(){
        `:'<p class="small">풀이가 입력되지 않은 문제입니다.</p>'}
 
        <div class="actions">
+        <button class="secondary"
+         onclick="event.stopPropagation();editQuestion('${x.id}')">
+         수정하기
+        </button>
         <button class="danger"
          onclick="event.stopPropagation();deleteQuestion('${x.id}')">
          삭제

@@ -454,7 +454,7 @@ async function loadQuestions() {
 
   const { data, error } = await supabaseClient
     .from('questions')
-    .select('id,subject,question,options,correct_index,created_at')
+    .select('id,subject,question,options,correct_index,created_at,image_url,explanation')
     .eq('exam_type', type)
     .order('created_at', { ascending: false });
 

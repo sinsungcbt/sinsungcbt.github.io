@@ -9,12 +9,59 @@ async function boot(){
  if(user){show("homeView");$("watermark").textContent=user.email}else show("loginView");
 }
 $("loginBtn").onclick=async()=>{
- const {error}=await supabaseClient.auth.signInWithPassword({email:$("email").value,password:$("password").value});
- if(error) msg("loginMsg",error.message); else {user=(await supabaseClient.auth.getUser()).data.user;show("homeView");$("watermark").textContent=user.email}
+ const username=$("username").value.trim();
+ const password=$("password").value;
+
+ const {data,error}=await supabaseClient.functions.invoke("username-auth",{
+  body:{action:"login",username,password}
+ });
+
+ if(error || !data?.session){
+  msg("loginMsg",data?.error || error?.message || "로그인에 실패했습니다.");
+  return;
+ }
+
+ const {error:sessionError}=await supabaseClient.auth.setSession({
+  access_token:data.session.access_token,
+  refresh_token:data.session.refresh_token
+ });
+
+ if(sessionError){
+  msg("loginMsg",sessionError.message);
+  return;
+ }
+
+ user=(await supabaseClient.auth.getUser()).data.user;
+ show("homeView");
+ $("watermark").textContent=username;
 };
+
 $("signupBtn").onclick=async()=>{
- const {error}=await supabaseClient.auth.signUp({email:$("email").value,password:$("password").value});
- msg("loginMsg",error?error.message:"가입 요청이 완료되었습니다. 이메일 인증이 켜져 있다면 메일을 확인하세요.");
+ const username=$("username").value.trim();
+ const password=$("password").value;
+
+ const {data,error}=await supabaseClient.functions.invoke("username-auth",{
+  body:{action:"signup",username,password}
+ });
+
+ if(error || !data?.session){
+  msg("loginMsg",data?.error || error?.message || "회원가입에 실패했습니다.");
+  return;
+ }
+
+ const {error:sessionError}=await supabaseClient.auth.setSession({
+  access_token:data.session.access_token,
+  refresh_token:data.session.refresh_token
+ });
+
+ if(sessionError){
+  msg("loginMsg",sessionError.message);
+  return;
+ }
+
+ user=(await supabaseClient.auth.getUser()).data.user;
+ show("homeView");
+ $("watermark").textContent=username;
 };
 $("logoutBtn").onclick=async()=>{await supabaseClient.auth.signOut();location.reload()};
 

@@ -424,25 +424,41 @@ function renderQuestionFolders() {
 
       ${isOpen ? `
         <div class="folder-content">
-          ${items.length ? items.map(x => `
-            <div class="question-row">
-              <b>${esc(x.question)}</b>
-              <br>
-              <span class="small">
-                1. ${esc(x.options?.[0] || '')}<br>
-                2. ${esc(x.options?.[1] || '')}<br>
-                3. ${esc(x.options?.[2] || '')}<br>
-                4. ${esc(x.options?.[3] || '')}<br>
-                <strong>정답: ${x.correct_index + 1}번</strong>
-              </span>
-              <div class="actions">
-                <button class="danger"
-                  onclick="event.stopPropagation(); deleteQuestion('${x.id}')">
-                  삭제
-                </button>
-              </div>
-            </div>
-          `).join('') : '<p class="small">등록된 문제가 없습니다.</p>'}
+         
+${items.length ? items.map(x => `
+  <div class="question-row">
+    <b>${esc(x.question)}</b>
+    <br>
+
+    ${x.signedImageUrl ? `
+      <img src="${x.signedImageUrl}"
+        style="max-width:100%;max-height:250px;margin:10px 0;border-radius:8px;">
+    ` : ''}
+
+    <span class="small">
+      1. ${esc(x.options?.[0] || '')}<br>
+      2. ${esc(x.options?.[1] || '')}<br>
+      3. ${esc(x.options?.[2] || '')}<br>
+      4. ${esc(x.options?.[3] || '')}<br>
+      <strong>정답: ${x.correct_index + 1}번</strong>
+    </span>
+
+    ${x.explanation ? `
+      <div style="margin-top:10px;padding:10px;background:#f3f4f6;border-radius:8px;">
+        <strong>풀이 및 설명</strong>
+        <p>${esc(x.explanation).replace(/\n/g, '<br>')}</p>
+      </div>
+    ` : ''}
+
+    <div class="actions">
+      <button class="danger"
+        onclick="event.stopPropagation(); deleteQuestion('${x.id}')">
+        삭제
+      </button>
+    </div>
+  </div>
+`).join('') : '<p class="small">등록된 문제가 없습니다.</p>'}
+
         </div>
       ` : ''}
     `;
@@ -461,6 +477,20 @@ async function loadQuestions() {
   if (error) {
     $('questionList').textContent = error.message;
     return;
+  }
+    for (const item of data) {
+    item.signedImageUrl = null;
+
+    if (item.image_url) {
+      const { data: signedData, error: signedError } =
+        await supabaseClient.storage
+          .from('question-images')
+          .createSignedUrl(item.image_url, 3600);
+
+      if (!signedError) {
+        item.signedImageUrl = signedData.signedUrl;
+      }
+    }
   }
 
   currentQuestions = data || [];

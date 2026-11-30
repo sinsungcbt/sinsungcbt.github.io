@@ -228,12 +228,93 @@ $('saveQuestion').onclick=async()=>{
  $('questionMsg').textContent='문제가 저장되었습니다.';$('questionMsg').className='small success';
  $('question').value='';[0,1,2,3].forEach(i=>$('opt'+i).value='');$('opt0').focus();loadQuestions();
 };
-async function loadQuestions(){
- const type=$('examType').value;const search=$('search').value.trim();
- let q=supabaseClient.from('questions').select('id,subject,question,options,correct_index,created_at').eq('exam_type',type).order('created_at',{ascending:false});
- const {data,error}=await q;if(error){$('questionList').textContent=error.message;return;}currentQuestions=data||[];const filtered=search?currentQuestions.filter(x=>x.question.toLowerCase().includes(search.toLowerCase())):currentQuestions;$('count').textContent=`${currentQuestions.length}개`;
- $('questionList').innerHTML=filtered.map(x=>`<div class="question-row"><b>${x.subject}과목</b> · ${esc(x.question)}<br><span class="small">1. ${esc(x.options?.[0])}<br>2. ${esc(x.options?.[1])}<br>3. ${esc(x.options?.[2])}<br>4. ${esc(x.options?.[3])}<br><strong>정답: ${x.correct_index+1}번</strong></span><div class="actions"><button class="danger" onclick="deleteQuestion('${x.id}')">삭제</button></div></div>`).join('')||'<p class="small">등록된 문제가 없습니다.</p>';
+
+let folderStates = {
+  1: true,
+  2: false,
+  3: false,
+  4: false,
+  5: false
+};
+
+window.toggleSubjectFolder = (subject) => {
+  folderStates[subject] = !folderStates[subject];
+  renderQuestionFolders();
+};
+
+function renderQuestionFolders() {
+  const type = $('examType').value;
+  const config = configs[type];
+  const keyword = $('search').value.trim().toLowerCase();
+
+  const filtered = keyword
+    ? currentQuestions.filter(x =>
+        String(x.question || '').toLowerCase().includes(keyword) ||
+        (x.options || []).some(option =>
+          String(option || '').toLowerCase().includes(keyword)
+        )
+      )
+    : currentQuestions;
+
+  $('count').textContent = `${currentQuestions.length}개`;
+
+  $('questionList').innerHTML = config.subjects.map((name, i) => {
+    const subject = i + 1;
+    const items = filtered.filter(x => Number(x.subject) === subject);
+    const isOpen = keyword ? true : !!folderStates[subject];
+
+    return `
+      <div class="subject-folder"
+           onclick="toggleSubjectFolder(${subject})">
+        <span>${esc(name)} (${items.length}개)</span>
+        <span>${isOpen ? '📂 닫기 ▲' : '📁 열기 ▼'}</span>
+      </div>
+
+      ${isOpen ? `
+        <div class="folder-content">
+          ${items.length ? items.map(x => `
+            <div class="question-row">
+              <b>${esc(x.question)}</b>
+              <br>
+              <span class="small">
+                1. ${esc(x.options?.[0] || '')}<br>
+                2. ${esc(x.options?.[1] || '')}<br>
+                3. ${esc(x.options?.[2] || '')}<br>
+                4. ${esc(x.options?.[3] || '')}<br>
+                <strong>정답: ${x.correct_index + 1}번</strong>
+              </span>
+              <div class="actions">
+                <button class="danger"
+                  onclick="event.stopPropagation(); deleteQuestion('${x.id}')">
+                  삭제
+                </button>
+              </div>
+            </div>
+          `).join('') : '<p class="small">등록된 문제가 없습니다.</p>'}
+        </div>
+      ` : ''}
+    `;
+  }).join('');
 }
+
+async function loadQuestions() {
+  const type = $('examType').value;
+
+  const { data, error } = await supabaseClient
+    .from('questions')
+    .select('id,subject,question,options,correct_index,created_at')
+    .eq('exam_type', type)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    $('questionList').textContent = error.message;
+    return;
+  }
+
+  currentQuestions = data || [];
+  renderQuestionFolders();
+}
+
 $('search').oninput=loadQuestions;
 window.deleteQuestion=async id=>{if(!confirm('이 문제를 삭제할까요?'))return;const {error}=await supabaseClient.from('questions').delete().eq('id',id);if(error)alert(error.message);else loadQuestions()};
 $('importBtn').onclick=async()=>{

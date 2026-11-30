@@ -254,13 +254,131 @@ $('logoutBtn').onclick=async()=>{
 
 $('examType').onchange=()=>{loadSubjects();loadQuestions()};
 function loadSubjects(){const c=configs[$('examType').value];$('subject').innerHTML=c.subjects.map((s,i)=>`<option value="${i+1}">${esc(s)}</option>`).join('');}
-$('saveQuestion').onclick=async()=>{
- const question=$('question').value.trim(), options=[0,1,2,3].map(i=>$('opt'+i).value.trim()), correct=Number(document.querySelector('input[name="correct"]:checked').value), exam_type=$('examType').value, subject=Number($('subject').value);
- if(!question||options.some(x=>!x)){ $('questionMsg').textContent='문제와 4개 보기를 모두 입력하세요.';return; }
- const {error}=await supabaseClient.from('questions').insert({exam_type,subject,question,options,correct_index:correct,created_by:user.id});
- if(error){$('questionMsg').textContent=error.message;return;}
- $('questionMsg').textContent='문제가 저장되었습니다.';$('questionMsg').className='small success';
- $('question').value='';[0,1,2,3].forEach(i=>$('opt'+i).value='');$('opt0').focus();loadQuestions();
+
+$('questionImage').onchange = () => {
+  const file = $('questionImage').files[0];
+  const preview = $('questionImagePreview');
+
+  if (!file) {
+    preview.style.display = 'none';
+    preview.src = '';
+    return;
+  }
+
+  if (!file.type.startsWith('image/')) {
+    alert('이미지 파일만 선택할 수 있습니다.');
+    $('questionImage').value = '';
+    preview.style.display = 'none';
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    alert('이미지는 5MB 이하만 업로드할 수 있습니다.');
+    $('questionImage').value = '';
+    preview.style.display = 'none';
+    return;
+  }
+
+  preview.src = URL.createObjectURL(file);
+  preview.style.display = 'block';
+};
+  
+
+$('saveQuestion').onclick = async () => {
+  const question = $('question').value.trim();
+  const options = [0,1,2,3].map(i => $('opt'+i).value.trim());
+  const correct = Number(document.querySelector('input[name="correct"]:checked').value);
+  const exam_type = $('examType').value;
+  const subject = Number($('subject').value);
+  const explanation = $('explanation').value.trim();
+  const file = $('questionImage').files[0];
+
+  if (!question || options.some(x => !x)) {
+    $('questionMsg').textContent = '문제와 4개 보기를 모두 입력하세요.';
+    return;
+  }
+
+  if (file && (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)) {
+    $('questionMsg').textContent = '이미지는 5MB 이하의 이미지 파일만 가능합니다.';
+    return;
+  }
+
+  $('saveQuestion').disabled = true;
+  $('questionMsg').textContent = '문제를 저장하고 있습니다...';
+
+  let image_url = null;
+
+  // 그림이 선택된 경우 Storage에 업로드
+  if (file) {
+    const extensions = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+      'image/gif': 'gif'
+    };
+
+    const extension = extensions[file.type];
+
+    if (!extension) {
+      $('questionMsg').textContent = '지원하지 않는 이미지 형식입니다.';
+      $('saveQuestion').disabled = false;
+      return;
+    }
+
+    const imagePath = `questions/${user.id}/${crypto.randomUUID()}.${extension}`;
+
+    const { error: uploadError } = await supabaseClient
+      .storage
+      .from('question-images')
+      .upload(imagePath, file, {
+        contentType: file.type,
+        upsert: false
+      });
+
+    if (uploadError) {
+      $('questionMsg').textContent = '그림 업로드 실패: ' + uploadError.message;
+      $('saveQuestion').disabled = false;
+      return;
+    }
+
+    image_url = imagePath;
+  }
+
+  // 문제와 풀이를 데이터베이스에 저장
+  const { error } = await supabaseClient
+    .from('questions')
+    .insert({
+      exam_type,
+      subject,
+      question,
+      options,
+      correct_index: correct,
+      explanation,
+      image_url,
+      created_by: user.id
+    });
+
+  if (error) {
+    $('questionMsg').textContent = '문제 저장 실패: ' + error.message;
+    $('saveQuestion').disabled = false;
+    return;
+  }
+
+  $('questionMsg').textContent = '문제와 풀이가 저장되었습니다.';
+  $('questionMsg').className = 'small success';
+
+  $('question').value = '';
+  $('explanation').value = '';
+  [0,1,2,3].forEach(i => $('opt'+i).value = '');
+
+  $('questionImage').value = '';
+  $('questionImagePreview').src = '';
+  $('questionImagePreview').style.display = 'none';
+
+  $('opt0').focus();
+  $('saveQuestion').disabled = false;
+
+  loadQuestions();
 };
 
 let folderStates = {

@@ -100,7 +100,22 @@ const configs={
 let user=null, currentQuestions=[];
 function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));}
 function showLogin(msg=''){ $('loginView').classList.remove('hidden'); $('adminView').classList.add('hidden'); $('loginMsg').textContent=msg; }
-function showAdmin(){ $('loginView').classList.add('hidden'); $('adminView').classList.remove('hidden'); $('who').textContent=`로그인: ${user.email}`; loadSubjects(); loadQuestions(); loadExams(); }
+async function showAdmin(){
+ $('loginView').classList.add('hidden');
+ $('adminView').classList.remove('hidden');
+
+ const {data:p}=await supabaseClient
+  .from('profiles')
+  .select('username')
+  .eq('id',user.id)
+  .single();
+
+ $('who').textContent=`로그인: ${p?.username || '관리자'}`;
+
+ loadSubjects();
+ loadQuestions();
+ loadExams();
+}
 async function boot(){
  const {data}=await supabaseClient.auth.getSession(); user=data.session?.user||null;
  if(!user){showLogin();return;}
